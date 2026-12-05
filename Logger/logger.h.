@@ -1,1 +1,16 @@
 
+#ifndef LOGGER_H
+#define LOGGER_H
+
+#include "../autodiagx_types.h"
+
+/* Add an event to the circular event log */
+void log_event(EventLog *log,
+               const char *code,
+               const char *message);
+
+/* Display stored event history */
+void display_event_log(const EventLog *log);
+
+#endif
+
