@@ -5,6 +5,7 @@
 #include "../autodiagx_types.h"
 
 /* Export ECU diagnostic data to JSON */
-void export_json(const ECU *ecu);
+int export_json(const ECU *ecu);
 
 #endif
+
