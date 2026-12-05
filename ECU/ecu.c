@@ -1,6 +1,8 @@
 
+#include <stdio.h>
 #include <string.h>
 #include "ecu.h"
+#include "../DTC/dtc.h"
 
 /* Initialize ECU */
 void ecu_init(ECU *ecu)
