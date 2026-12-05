@@ -1,0 +1,16 @@
+
+#ifndef TESTS_H
+#define TESTS_H
+
+/* Test counters */
+extern int total_tests;
+extern int passed_tests;
+extern int failed_tests;
+
+/* Record test result */
+void test_result(const char *test_name, int condition);
+
+/* Execute complete test suite */
+void run_final_tests(void);
+
+#endif
