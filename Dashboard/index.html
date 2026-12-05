@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoDiagX V3.0</title>
+
+<style>
+:root {
+  --bg:#07111f;
+  --panel:#101f32;
+  --panel2:#142840;
+  --text:#e8f0fa;
+  --muted:#91a5bd;
+  --green:#20d69a;
+  --red:#ff626c;
+  --yellow:#ffc857;
+  --blue:#54a6ff;
+  --border:#263c55;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;padding:18px;
+  background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;
+}
+.container{max-width:1100px;margin:auto}
+header{margin-bottom:20px}
+h1{margin:0;font-size:27px}
+.subtitle{color:var(--muted);margin-top:7px}
+.topline{
+  display:flex;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;margin-top:15px;
+}
+.pill{
+  background:#123d36;color:var(--green);
+  padding:8px 12px;border-radius:20px;font-size:12px;
+}
+.section-title{
+  font-size:15px;color:var(--blue);
+  margin:24px 0 12px;font-weight:bold;
+  letter-spacing:1px;
+}
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px;
+}
+.card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:12px;padding:16px;
+}
+.card h3{font-size:12px;color:var(--muted);margin:0 0 12px}
+.value{font-size:25px;font-weight:bold}
+.small{font-size:12px;color:var(--muted);margin-top:7px}
+.good{color:var(--green)}
+.warn{color:var(--yellow)}
+.bad{color:var(--red)}
+.blue{color:var(--blue)}
+button{
+  border:0;border-radius:8px;padding:12px 15px;
+  color:white;background:#245b91;font-weight:bold;
+  margin:4px 3px 4px 0;cursor:pointer;
+}
+button:hover{filter:brightness(1.2)}
+button.danger{background:#9b343e}
+button.success{background:#147b5c}
+button.secondary{background:#35485f}
+input[type=file]{
+  max-width:100%;color:var(--muted);margin-top:10px;
+}
+.table-wrap{overflow-x:auto}
+table{
+  border-collapse:collapse;width:100%;min-width:760px;
+  font-size:13px;
+}
+th,td{
+  text-align:left;padding:12px 10px;
+  border-bottom:1px solid var(--border);
+}
+th{color:var(--muted);font-weight:bold}
+.empty{color:var(--muted);padding:20px;text-align:center}
+.status{
+  display:inline-block;border-radius:12px;padding:5px 9px;
+  font-size:11px;font-weight:bold;
+}
+.status.active{background:#51252e;color:#ff9299}
+.status.inactive{background:#164638;color:#70e6b8}
+.status.confirmed{background:#443a1c;color:#ffda79}
+.status.simulated{background:#263b56;color:#9ecbff}
+.report-item{
+  padding:9px 0;border-bottom:1px solid var(--border);
+  font-size:13px;
+}
+.event{
+  padding:9px 0;border-bottom:1px solid var(--border);
+  font-size:12px;color:var(--muted);
+}
+.event strong{color:var(--text)}
+.note{
+  background:#102b40;border-left:3px solid var(--blue);
+  padding:12px;border-radius:6px;
+  color:#c4d8ec;font-size:13px;line-height:1.5;
+}
+.footer{
+  color:var(--muted);font-size:11px;
+  text-align:center;margin:25px 0 10px;
+}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>AutoDiagX <span class="blue">V3.0</span></h1>
+  <div class="subtitle">Intelligent Automotive ECU Diagnostic Dashboard</div>
+
+  <div class="topline">
+    <span class="pill">● ECU SIMULATION ACTIVE</span>
+    <span id="dataSource" class="status simulated">LOCAL SIMULATION DATA</span>
+  </div>
+</header>
+
+<div class="section-title">ECU HEALTH</div>
+<div class="grid">
+  <div class="card">
+    <h3>ECU Status</h3>
+    <div class="value good" id="ecuStatus">NORMAL</div>
+  </div>
+  <div class="card">
+    <h3>Active DTCs</h3>
+    <div class="value" id="activeCount">0</div>
+  </div>
+  <div class="card">
+    <h3>Confirmed DTCs</h3>
+    <div class="value" id="confirmedCount">0</div>
+  </div>
+  <div class="card">
+    <h3>Total DTC Records</h3>
+    <div class="value" id="totalCount">0</div>
+  </div>
+  <div class="card">
+    <h3>ECU Scan Count</h3>
+    <div class="value" id="scanCount">0</div>
+  </div>
+</div>
+
+<div class="section-title">SENSOR MONITORING</div>
+<div class="grid">
+  <div class="card">
+    <h3>Coolant Temperature</h3>
+    <div class="value" id="coolant">90 °C</div>
+    <div class="small" id="coolantStatus">NORMAL</div>
+  </div>
+  <div class="card">
+    <h3>Engine Oil Pressure</h3>
+    <div class="value" id="oil">2.5 bar</div>
+    <div class="small" id="oilStatus">NORMAL</div>
+  </div>
+  <div class="card">
+    <h3>Battery Voltage</h3>
+    <div class="value" id="battery">12.6 V</div>
+    <div class="small" id="batteryStatus">NORMAL</div>
+  </div>
+</div>
+
+<div class="section-title">SIMULATION CONTROLS</div>
+<div class="card">
+  <button class="danger" onclick="injectFault()">Inject Fault</button>
+  <button class="success" onclick="loadNormal()">Load Normal Data</button>
+  <button class="secondary" onclick="clearDTC()">Clear DTC Memory</button>
+  <div class="small">
+    Inject Fault performs two consecutive fault scans.
+    Clear DTC Memory does not repair sensor faults.
+  </div>
+</div>
+
+<div class="section-title">C SIMULATOR JSON IMPORT</div>
+<div class="card">
+  <div class="note">
+    Import a JSON snapshot exported by your AutoDiagX C simulator.
+    This is file-based data transfer, not a live ECU connection.
+  </div>
+  <input type="file" id="jsonFile" accept=".json,application/json">
+  <div>
+    <button onclick="importJSON()">Import JSON Data</button>
+    <button class="secondary" onclick="useLocalData()">Return to Local Simulation</button>
+  </div>
+  <div class="small" id="importMessage">Waiting for JSON file.</div>
+</div>
+
+<div class="section-title">DTC MEMORY</div>
+<div class="card table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>DTC</th>
+        <th>Description</th>
+        <th>Status</th>
+        <th>Occurrences</th>
+        <th>Consecutive</th>
+        <th>Confirmed</th>
+        <th>Intermittent</th>
+      </tr>
+    </thead>
+    <tbody id="dtcTable">
+      <tr><td colspan="7" class="empty">No diagnostic trouble codes</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section-title">FREEZE FRAME</div>
+<div class="grid">
+  <div class="card">
+    <h3>Coolant at first fault</h3>
+    <div class="value" id="ffCoolant">--</div>
+  </div>
+  <div class="card">
+    <h3>Oil pressure at first fault</h3>
+    <div class="value" id="ffOil">--</div>
+  </div>
+  <div class="card">
+    <h3>Battery at first fault</h3>
+    <div class="value" id="ffBattery">--</div>
+  </div>
+</div>
+
+<div class="section-title">DIAGNOSTIC SERVICES</div>
+<div class="grid">
+  <div class="card">
+    <h3>UDS Read DTC (0x19)</h3>
+    <div class="value good">READY</div>
+    <div class="small">Educational simulation</div>
+  </div>
+  <div class="card">
+    <h3>CAN Interface</h3>
+    <div class="value blue">SIMULATED</div>
+  </div>
+  <div class="card">
+    <h3>ISO-TP</h3>
+    <div class="value blue">SIMULATED</div>
+  </div>
+  <div class="card">
+    <h3>Security Access</h3>
+    <div class="value blue">SIMULATED</div>
+  </div>
+</div>
+
+<div class="section-title">DIAGNOSTIC TEST REPORT</div>
+<div class="card">
+  <div class="value" id="testScore">No test executed yet</div>
+  <div id="testReport" class="small">Run a test to see results.</div>
+</div>
+
+<div class="section-title">EVENT HISTORY</div>
+<div class="card" id="eventHistory">
+  <div class="event">Dashboard initialized.</div>
+</div>
+
+<div class="footer">
+  AutoDiagX V3.0 | Educational ECU Diagnostic Simulator<br>
+  Not connected to a real vehicle or ECU.
+</div>
+</div>
+
+<script>
+"use strict";
+
+const LIMITS = {
+  coolantMax:110,
+  oilMin:1.5,
+  batteryMin:11.8
+};
+
+let sensors = {
+  coolant:90,
+  oil:2.5,
+  battery:12.6
+};
+
+let dtcs = [];
+let scanCount = 0;
+let freezeFrame = null;
+let events = [];
+let source = "LOCAL SIMULATION DATA";
+
+function addEvent(message) {
+  const time = new Date().toLocaleTimeString();
+  events.unshift({time,message});
+  events = events.slice(0,10);
+  renderEvents();
+}
+
+function getFaults() {
+  return [
+    {
+      code:"P0217",
+      description:"Engine Overtemperature",
+      faulty:sensors.coolant > LIMITS.coolantMax
+    },
+    {
+      code:"P0524",
+      description:"Engine Oil Pressure Too Low",
+      faulty:sensors.oil < LIMITS.oilMin
+    },
+    {
+      code:"P0562",
+      description:"System Voltage Low",
+      faulty:sensors.battery < LIMITS.batteryMin
+    }
+  ];
+}
+
+function scanECU() {
+  scanCount++;
+
+  getFaults().forEach(fault => {
+    let record = dtcs.find(d => d.code === fault.code);
+
+    if (fault.faulty) {
+      if (!record) {
+        record = {
+          code:fault.code,
+          description:fault.description,
+          status:"ACTIVE",
+          occurrences:0,
+          consecutive:0,
+          confirmed:false,
+          intermittent:false
+        };
+        dtcs.push(record);
+      }
+
+      if (record.status === "INACTIVE") {
+        record.intermittent = true;
+        record.intermitttent = true;
+        record.intermittent = true;
+        addEvent(fault.code + " intermittent fault returned");
+      }
+
+      record.occurrences++;
+      record.consecutive++;
+      record.status = "ACTIVE";
+
+      if (record.consecutive >= 2 && !record.confirmed) {
+        record.confirmed = true;
+        addEvent(fault.code + " fault confirmed");
+      }
+
+      if (!freezeFrame) {
+        freezeFrame = {...sensors};
+        addEvent("Freeze frame captured");
+      }
+    } else if (record && record.status === "ACTIVE") {
+      record.status = "INACTIVE";
+      record.consecutive = 0;
+      addEvent(fault.code + " fault recovered");
+    }
+  });
+
+  render();
+}
+
+function injectFault() {
+  source = "LOCAL SIMULATION DATA";
+  sensors = {coolant:125,oil:1.0,battery:11.2};
+  addEvent("Fault injection started");
+  scanECU();
+  scanECU();
+  addEvent("Fault injection completed");
+  runFaultTest();
+  render();
+}
+
+function loadNormal() {
+  source = "LOCAL SIMULATION DATA";
+  sensors = {coolant:90,oil:2.5,battery:12.6};
+  scanECU();
+  addEvent("Normal sensor data loaded");
+  runRecoveryTest();
+  render();
+}
+
+function clearDTC() {
+  dtcs = [];
+  freezeFrame = null;
+  addEvent("Simulated DTC memory cleared");
+  runClearTest();
+  render();
+}
+
+function sensorStatus(value,limit,type) {
+  if (type === "high") return value > limit ? "WARNING" : "NORMAL";
+  return value < limit ? "WARNING" : "NORMAL";
+}
+
+function render() {
+  const active = dtcs.filter(d => d.status === "ACTIVE").length;
+  const confirmed = dtcs.filter(d => d.confirmed).length;
+
+  const coolantState = sensorStatus(sensors.coolant,LIMITS.coolantMax,"high");
+  const oilState = sensorStatus(sensors.oil,LIMITS.oilMin,"low");
+  const batteryState = sensorStatus(sensors.battery,LIMITS.batteryMin,"low");
+
+  const sensorWarning =
+    coolantState === "WARNING" ||
+    oilState === "WARNING" ||
+    batteryState === "WARNING";
+
+  const ecu = document.getElementById("ecuStatus");
+  ecu.textContent = sensorWarning || active > 0 ? "WARNING" : "NORMAL";
+  ecu.className = "value " + (sensorWarning || active > 0 ? "warn" : "good");
+
+  setText("activeCount",active);
+  setText("confirmedCount",confirmed);
+  setText("totalCount",dtcs.length);
+  setText("scanCount",scanCount);
+
+  setText("coolant",sensors.coolant + " °C");
+  setText("oil",sensors.oil + " bar");
+  setText("battery",sensors.battery + " V");
+
+  setSensorState("coolantStatus",coolantState);
+  setSensorState("oilStatus",oilState);
+  setSensorState("batteryStatus",batteryState);
+
+  renderDTCs();
+  renderFreezeFrame();
+
+  setText("dataSource",source);
+}
+
+function setText(id,value) {
+  document.getElementById(id).textContent = value;
+}
+
+function setSensorState(id,state) {
+  const el = document.getElementById(id);
+  el.textContent = state;
+  el.className = "small " + (state === "WARNING" ? "bad" : "good");
+}
+
+function renderDTCs() {
+  const body = document.getElementById("dtcTable");
+
+  if (!dtcs.length) {
+    body.innerHTML =
+      '<tr><td colspan="7" class="empty">No diagnostic trouble codes</td></tr>';
+    return;
+  }
+
+  body.innerHTML = dtcs.map(d => `
+    <tr>
+      <td>${escapeHTML(d.code)}</td>
+      <td>${escapeHTML(d.description)}</td>
+      <td><span class="status ${d.status === "ACTIVE" ? "active" : "inactive"}">${d.status}</span></td>
+      <td>${d.occurrences}</td>
+      <td>${d.consecutive}</td>
+      <td>${d.confirmed ? "YES" : "NO"}</td>
+      <td>${d.intermittent ? "YES" : "NO"}</td>
+    </tr>
+  `).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[ch]);
+}
+
+function renderFreezeFrame() {
+  setText("ffCoolant",freezeFrame ? freezeFrame.coolant + " °C" : "--");
+  setText("ffOil",freezeFrame ? freezeFrame.oil + " bar" : "--");
+  setText("ffBattery",freezeFrame ? freezeFrame.battery + " V" : "--");
+}
+
+function renderEvents() {
+  document.getElementById("eventHistory").innerHTML =
+    events.length
+      ? events.map(e =>
+          `<div class="event">${escapeHTML(e.time)} — <strong>${escapeHTML(e.message)}</strong></div>`
+        ).join("")
+      : '<div class="event">No events.</div>';
+}
+
+function showReport(results) {
+  const passed = results.filter(r => r.pass).length;
+  setText("testScore",`Test Result: ${passed}/${results.length}`);
+
+  document.getElementById("testReport").innerHTML =
+    results.map(r => `
+      <div class="report-item ${r.pass ? "good" : "bad"}">
+        ${r.pass ? "PASS" : "FAIL"} — ${escapeHTML(r.message)}
+      </div>
+    `).join("") +
+    `<div class="report-item ${passed === results.length ? "good" : "bad"}">
+      ${passed === results.length ? "ALL TESTS PASSED" : "TEST FAILURE — INVESTIGATE"}
+    </div>`;
+}
+
+function runFaultTest() {
+  showReport([
+    {pass:dtcs.length === 3,message:"Three DTC records created"},
+    {pass:dtcs.filter(d=>d.status==="ACTIVE").length === 3,message:"Three active faults"},
+    {pass:dtcs.filter(d=>d.confirmed).length === 3,message:"Three confirmed faults"},
+    {pass:dtcs.every(d=>d.occurrences >= 2),message:"At least two occurrences per DTC"},
+    {pass:dtcs.every(d=>d.consecutive === 2),message:"Two consecutive failures"},
+    {pass:!!freezeFrame,message:"Freeze frame captured"}
+  ]);
+}
+
+function runRecoveryTest() {
+  showReport([
+    {pass:dtcs.length === 3,message:"DTC history retained"},
+    {pass:dtcs.every(d=>d.status==="INACTIVE"),message:"All faults recovered"},
+    {pass:dtcs.every(d=>d.confirmed),message:"Confirmation retained"},
+    {pass:dtcs.every(d=>d.consecutive===0),message:"Consecutive failures reset"},
+    {pass:!!freezeFrame,message:"Freeze frame retained"}
+  ]);
+}
+
+function runIntermittentTest() {
+  showReport([
+    {pass:dtcs.length===3,message:"Three DTC records retained"},
+    {pass:dtcs.every(d=>d.status==="ACTIVE"),message:"Three faults active again"},
+    {pass:dtcs.every(d=>d.confirmed),message:"Confirmed status retained"},
+    {pass:dtcs.every(d=>d.intermittent),message:"Intermittent flags detected"},
+    {pass:dtcs.every(d=>d.consecutive===2),message:"Two consecutive failures"},
+    {pass:dtcs.every(d=>d.occurrences>=4),message:"Occurrence counts increased after recovery"}
+  ]);
+}
+
+function runClearTest() {
+  showReport([
+    {pass:dtcs.length===0,message:"DTC memory empty"},
+    {pass:dtcs.filter(d=>d.status==="ACTIVE").length===0,message:"Active DTC count zero"},
+    {pass:dtcs.filter(d=>d.confirmed).length===0,message:"Confirmed DTC count zero"},
+    {pass:freezeFrame===null,message:"Freeze frame reset"}
+  ]);
+}
+
+/* Run this test sequence after a fresh page load:
+   Inject Fault -> Load Normal Data -> Inject Fault.
+   It checks intermittent behaviour against the complete sequence. */
+function runIntermittentSequenceTest() {
+  const before = dtcs.map(d => ({...d}));
+  runIntermittentTest();
+  return before;
+}
+
+/* JSON IMPORT FORMAT:
+{
+  "scan_count": 10,
+  "sensors": {
+    "coolant_temp_c": 90,
+    "oil_pressure_bar": 2.5,
+    "battery_voltage_v": 12.6
+  },
+  "dtcs": [{
+    "code": "P0217",
+    "description": "Engine Overtemperature",
+    "status": "ACTIVE",
+    "occurrences": 2,
+    "consecutive_failures": 2,
+    "confirmed": true,
+    "intermittent": false
+  }],
+  "freeze_frame": {
+    "coolant_temp_c": 125,
+    "oil_pressure_bar": 1,
+    "battery_voltage_v": 11.2
+  }
+}
+*/
+
+function importJSON() {
+  const file = document.getElementById("jsonFile").files[0];
+  const message = document.getElementById("importMessage");
+
+  if (!file) {
+    message.textContent = "Please select a JSON file first.";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    try {
+      const data = JSON.parse(event.target.result);
+
+      if (!data.sensors ||
+          !Array.isArray(data.dtcs) ||
+          !Number.isFinite(Number(data.sensors.coolant_temp_c)) ||
+          !Number.isFinite(Number(data.sensors.oil_pressure_bar)) ||
+          !Number.isFinite(Number(data.sensors.battery_voltage_v))) {
+        throw new Error("Invalid JSON structure or missing sensor values.");
+      }
+
+      const newSensors = {
+        coolant:Number(data.sensors.coolant_temp_c),
+        oil:Number(data.sensors.oil_pressure_bar),
+        battery:Number(data.sensors.battery_voltage_v)
+      };
+
+      const newDTCs = data.dtcs.map(d => {
+        if (!d.code || !d.description ||
+            !["ACTIVE","INACTIVE"].includes(d.status) ||
+            !Number.isFinite(Number(d.occurrences)) ||
+            !Number.isFinite(Number(d.consecutive_failures))) {
+          throw new Error("Invalid DTC record.");
+        }
+
+        return {
+          code:String(d.code),
+          description:String(d.description),
+          status:d.status,
+          occurrences:Number(d.occurrences),
+          consecutive:Number(d.consecutive_failures),
+          confirmed:Boolean(d.confirmed),
+          intermittent:Boolean(d.intermittent)
+        };
+      });
+
+      let newFreeze = null;
+
+      if (data.freeze_frame) {
+        const ff = data.freeze_frame;
+        if (
+          Number.isFinite(Number(ff.coolant_temp_c)) &&
+          Number.isFinite(Number(ff.oil_pressure_bar)) &&
+          Number.isFinite(Number(ff.battery_voltage_v))
+        ) {
+          newFreeze = {
+            coolant:Number(ff.coolant_temp_c),
+            oil:Number(ff.oil_pressure_bar),
+            battery:Number(ff.battery_voltage_v)
+          };
+        }
+      }
+
+      sensors = newSensors;
+      dtcs = newDTCs;
+      freezeFrame = newFreeze;
+      scanCount = Number.isFinite(Number(data.scan_count))
+        ? Number(data.scan_count) : scanCount;
+
+      source = "IMPORTED C SIMULATOR JSON";
+      addEvent("JSON diagnostic snapshot imported");
+      message.textContent = "JSON imported successfully.";
+      render();
+
+    } catch(error) {
+      message.textContent = "Import failed: " + error.message;
+    }
+  };
+
+  reader.onerror = function() {
+    message.textContent = "Unable to read selected file.";
+  };
+
+  reader.readAsText(file);
+}
+
+function useLocalData() {
+  sensors = {coolant:90,oil:2.5,battery:12.6};
+  dtcs = [];
+  freezeFrame = null;
+  scanCount = 0;
+  source = "LOCAL SIMULATION DATA";
+  events = [];
+  addEvent("Returned to local simulation");
+  setText("testScore","No test executed yet");
+  setText("testReport","Run a test to see results.");
+  render();
+}
+
+/* Initial startup scan */
+scanCount = 1;
+render();
+addEvent("AutoDiagX V3.0 initialized");
+
+</script>
+</body>
+  </html>
+  
